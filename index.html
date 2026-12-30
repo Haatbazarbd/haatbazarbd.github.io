@@ -81,7 +81,7 @@ function admin(){
 const fail=()=>{$('err').textContent='সংরক্ষণ বা তথ্য আনা যায়নি। আপনার অনুমতি আছে কিনা দেখে আবার চেষ্টা করুন।'};
 const redraw=()=>{draw();bag();if(!$('admin').hidden)admin()};
 // Firebase কনসোল থেকে পাওয়া নিজের কনফিগ এখানে বসান
-const firebaseConfig={apiKey:"YOUR_API_KEY",authDomain:"YOUR_PROJECT.firebaseapp.com",projectId:"YOUR_PROJECT_ID",appId:"YOUR_APP_ID"};
+const firebaseConfig={apiKey:"AIzaSyANYbrdrS7QEO3_UVOfkFCj4jNRvNC-jd8",authDomain:"haatbazar-41e75.firebaseapp.com",projectId:"haatbazar-41e75",storageBucket:"haatbazar-41e75.firebasestorage.app",messagingSenderId:"363717637860",appId:"1:363717637860:web:b70d5c9e71f49f83eb5ef1"};
 function start(){
  firebase.initializeApp(firebaseConfig);db=firebase.firestore();
  db.collection('products').onSnapshot(s=>{P=Object.fromEntries(s.docs.map(d=>{const x=d.data();return [d.id,[x.e,x.t,Number(x.price),x.c]]}));ready=true;redraw()},fail);
@@ -101,7 +101,7 @@ let stop=null;
 function view(a){$('admin').hidden=!a;$('shop').hidden=a;$('q').hidden=a;$('open').hidden=a;$('adm').textContent=a?'লগআউট':'এডমিন'}
 $('adm').onclick=()=>{if($('admin').hidden)$('login').showModal();else{stop&&stop();orders=[];firebase.auth().signOut();view(false)}};
 $('lf').onsubmit=async e=>{e.preventDefault();const [m,p]=e.target.querySelectorAll('input');
- try{await firebase.auth().signInWithEmailAndPassword(m.value,p.value)}catch(x){alert('ইমেইল বা পাসওয়ার্ড ভুল।');return}
+ try{await firebase.auth().signInWithEmailAndPassword(m.value.trim(),p.value)}catch(x){alert('লগইন হয়নি: '+x.code);return}
  e.target.reset();$('login').close();view(true);admin();
  stop=db.collection('orders').onSnapshot(s=>{orders=s.docs.map(d=>({id:d.id,list:[d.data()]}));admin()},fail);
  try{if((await db.collection('products').get()).empty)await Promise.all(S.map((x,i)=>db.doc('products/p'+i).set({e:x[0],t:x[1],price:x[2],c:x[3]})))}catch(x){fail()}};
