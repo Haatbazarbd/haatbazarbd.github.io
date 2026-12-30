@@ -30,7 +30,7 @@ dialog{width:min(440px,94vw);border:0;border-radius:14px;background:var(--card);
 dialog::backdrop{background:#0008}
 .row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.row span{margin-right:auto}
 form{display:grid;gap:8px;margin-top:12px}small{color:var(--mute)}
-[hidden]{display:none!important}h2{margin:18px 0 8px}.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;overflow-wrap:anywhere}
+.p i img{width:100%;aspect-ratio:1;object-fit:contain;display:block}.row img{width:40px;height:40px;object-fit:cover;border-radius:6px}[hidden]{display:none!important}h2{margin:18px 0 8px}.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -43,10 +43,10 @@ form{display:grid;gap:8px;margin-top:12px}small{color:var(--mute)}
 <p><small>অর্ডারে দেওয়া নাম, নম্বর ও ঠিকানা দোকানের এডমিন দেখতে পান।</small></p>
 </main>
 <main id="admin" hidden><h2>এডমিন প্যানেল</h2><div class="box" id="stats"></div>
-<h2>পণ্য যোগ বা সম্পাদনা</h2><form id="pf" class="box"><input name="t" required placeholder="পণ্যের নাম"><input name="price" required type="number" min="1" placeholder="দাম (৳)"><input name="c" required placeholder="ক্যাটাগরি"><input name="e" placeholder="ইমোজি, যেমন 👕"><button>সংরক্ষণ করুন</button></form><div id="plist"></div>
+<h2>পণ্য যোগ বা সম্পাদনা</h2><form id="pf" class="box"><input name="t" required placeholder="পণ্যের নাম"><input name="price" required type="number" min="1" placeholder="দাম (৳)"><input name="c" required placeholder="ক্যাটাগরি"><label><small>পণ্যের ছবি (না দিলে আগেরটাই থাকবে)</small><input name="img" type="file" accept="image/*"></label><button>সংরক্ষণ করুন</button></form><div id="plist"></div>
 <h2>অর্ডার</h2><div id="olist"></div></main>
 <dialog id="dlg"><h2>আপনার কার্ট</h2><div id="items"></div><h3 id="total"></h3>
-<form id="order"><input required placeholder="আপনার নাম"><input required type="tel" placeholder="মোবাইল নম্বর"><textarea required placeholder="ঠিকানা"></textarea><select id="area"><option value="60">ঢাকার ভেতরে (৳৬০)</option><option value="120">ঢাকার বাইরে (৳১২০)</option></select><button>অর্ডার করুন</button></form>
+<form id="order"><input required maxlength="99" placeholder="আপনার নাম"><input required type="tel" maxlength="19" placeholder="মোবাইল নম্বর"><textarea required maxlength="499" placeholder="ঠিকানা"></textarea><select id="area"><option value="60">ঢাকার ভেতরে (৳৬০)</option><option value="120">ঢাকার বাইরে (৳১২০)</option></select><button>অর্ডার করুন</button></form>
 <p id="msg" role="status"></p><button id="close">বন্ধ করুন</button></dialog>
 <dialog id="login"><form id="lf"><h2>এডমিন লগইন</h2><input type="email" required placeholder="ইমেইল"><input type="password" required placeholder="পাসওয়ার্ড"><button>লগইন</button><button type="button" onclick="this.closest('dialog').close()">বন্ধ করুন</button></form></dialog>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -56,12 +56,18 @@ form{display:grid;gap:8px;margin-top:12px}small{color:var(--mute)}
 const S=[['👕','সুতি টি-শার্ট',350,'ফ্যাশন'],['👗','থ্রি-পিস সেট',1250,'ফ্যাশন'],['👟','স্নিকার্স',1450,'ফ্যাশন'],['🎧','ব্লুটুথ হেডফোন',990,'ইলেকট্রনিক্স'],['⌚','স্মার্ট ঘড়ি',1800,'ইলেকট্রনিক্স'],['🔋','পাওয়ার ব্যাংক',1150,'ইলেকট্রনিক্স'],['🍳','ননস্টিক প্যান',750,'ঘরোয়া'],['💡','টেবিল ল্যাম্প',620,'ঘরোয়া'],['📚','নোটবুক (৫টি)',300,'বই ও খাতা'],['🖊️','কলম সেট',150,'বই ও খাতা'],['⚽','ফুটবল',850,'খেলাধুলা'],['🏏','ক্রিকেট ব্যাট',1100,'খেলাধুলা']];
 const $=id=>document.getElementById(id),bn=x=>Number(x).toLocaleString('bn-BD');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const pic=p=>p[4]?`<img src="${esc(p[4])}" alt="">`:esc(p[0]);
+// ছবি ছোট করে (সর্বোচ্চ ৫০০px) লেখা হিসেবে Firestore-এ রাখা হয়
+const shrink=file=>new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);
+ im.onload=()=>{const k=Math.min(1,500/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k)||1;c.height=Math.round(im.height*k)||1;
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.75))};
+ im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u});
 let P={},cat='সব',cart={},orders=[],edit=null,db=null,uid=null,ready=false,busy=false;
 try{cart=JSON.parse(localStorage.getItem('cart'))||{}}catch(e){}
 function draw(){
  $('cats').innerHTML=['সব',...new Set(Object.values(P).map(p=>p[3]))].map(c=>`<button aria-pressed="${c===cat}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
  const s=$('q').value.trim();
- $('grid').innerHTML=Object.entries(P).filter(([i,p])=>(cat==='সব'||p[3]===cat)&&p[1].includes(s)).map(([i,p])=>`<div class="p"><i>${esc(p[0])}</i><span>${esc(p[1])}</span><b>৳${bn(p[2])}</b><button data-add="${esc(i)}">কার্টে যোগ করুন</button></div>`).join('')||`<p>${ready?'কোনো পণ্য পাওয়া যায়নি।':'পণ্য আনা হচ্ছে…'}</p>`;
+ $('grid').innerHTML=Object.entries(P).filter(([i,p])=>(cat==='সব'||p[3]===cat)&&p[1].includes(s)).map(([i,p])=>`<div class="p"><i>${pic(p)}</i><span>${esc(p[1])}</span><b>৳${bn(p[2])}</b><button data-add="${esc(i)}">কার্টে যোগ করুন</button></div>`).join('')||`<p>${ready?'কোনো পণ্য পাওয়া যায়নি।':'পণ্য আনা হচ্ছে…'}</p>`;
 }
 function bag(){
  let n=0,t=0;
@@ -75,7 +81,7 @@ function bag(){
 function admin(){
  const all=orders.flatMap(d=>d.list.map((o,i)=>({...o,u:d.id,i}))).sort((a,b)=>b.at-a.at);
  $('stats').textContent=`পণ্য: ${bn(Object.keys(P).length)} | অর্ডার: ${bn(all.length)} | ডেলিভারি হওয়া বিক্রি: ৳${bn(all.filter(o=>o.done).reduce((a,o)=>a+Number(o.total),0))}`;
- $('plist').innerHTML=Object.entries(P).map(([i,p])=>`<div class="row"><span>${esc(p[0])} ${esc(p[1])}, ৳${bn(p[2])}</span><button data-edit="${esc(i)}">সম্পাদনা</button><button data-del="${esc(i)}">মুছুন</button></div>`).join('');
+ $('plist').innerHTML=Object.entries(P).map(([i,p])=>`<div class="row"><span>${pic(p)} ${esc(p[1])}, ৳${bn(p[2])}</span><button data-edit="${esc(i)}">সম্পাদনা</button><button data-del="${esc(i)}">মুছুন</button></div>`).join('');
  $('olist').innerHTML=all.map(o=>`<div class="box"><b>${esc(o.name)}</b>, ${esc(o.phone)}<br>${esc(o.address)}<br>${esc(o.items)}<br>মোট: ৳${bn(o.total)}<br><button data-done="${esc(o.u)}" data-i="${o.i}">${o.done?'ডেলিভারি হয়েছে ✓':'অপেক্ষমাণ (ডেলিভারি হলে চাপুন)'}</button></div>`).join('')||'<p>কোনো অর্ডার নেই।</p>';
 }
 const fail=()=>{$('err').textContent='সংরক্ষণ বা তথ্য আনা যায়নি। আপনার অনুমতি আছে কিনা দেখে আবার চেষ্টা করুন।'};
@@ -84,16 +90,16 @@ const redraw=()=>{draw();bag();if(!$('admin').hidden)admin()};
 const firebaseConfig={apiKey:"AIzaSyANYbrdrS7QEO3_UVOfkFCj4jNRvNC-jd8",authDomain:"haatbazar-41e75.firebaseapp.com",projectId:"haatbazar-41e75",storageBucket:"haatbazar-41e75.firebasestorage.app",messagingSenderId:"363717637860",appId:"1:363717637860:web:b70d5c9e71f49f83eb5ef1"};
 function start(){
  firebase.initializeApp(firebaseConfig);db=firebase.firestore();
- db.collection('products').onSnapshot(s=>{P=Object.fromEntries(s.docs.map(d=>{const x=d.data();return [d.id,[x.e,x.t,Number(x.price),x.c]]}));ready=true;redraw()},fail);
+ db.collection('products').onSnapshot(s=>{P=Object.fromEntries(s.docs.map(d=>{const x=d.data();return [d.id,[x.e,x.t,Number(x.price),x.c,x.img]]}));ready=true;redraw()},fail);
 }
 document.addEventListener('click',async e=>{
  const d=e.target.dataset;
  if(d.c){cat=d.c;draw()}
  if(d.add){cart[d.add]=(cart[d.add]||0)+1;$('msg').textContent='';bag()}
  if(d.q){cart[d.q]+=+d.d;if(cart[d.q]<1)delete cart[d.q];bag()}
- if(d.edit){edit=d.edit;const p=P[edit],f=$('pf').elements;f.e.value=p[0];f.t.value=p[1];f.price.value=p[2];f.c.value=p[3];$('pf').scrollIntoView()}
+ if(d.edit){$('pf').reset();edit=d.edit;const p=P[edit],f=$('pf').elements;f.t.value=p[1];f.price.value=p[2];f.c.value=p[3];$('pf').scrollIntoView()}
  try{
-  if(d.del){await db.doc('products/'+d.del).delete();if(edit===d.del){edit=null;$('pf').reset()}}
+  if(d.del&&confirm('এই পণ্যটি মুছে ফেলবেন?')){await db.doc('products/'+d.del).delete();if(edit===d.del){edit=null;$('pf').reset()}}
   if(d.done){await db.doc('orders/'+d.done).update({done:!orders.find(o=>o.id===d.done).list[0].done})}
  }catch(x){fail()}
 });
@@ -104,8 +110,16 @@ $('lf').onsubmit=async e=>{e.preventDefault();const [m,p]=e.target.querySelector
  try{await firebase.auth().signInWithEmailAndPassword(m.value.trim(),p.value)}catch(x){alert('লগইন হয়নি: '+x.code);return}
  e.target.reset();$('login').close();view(true);admin();
  stop=db.collection('orders').onSnapshot(s=>{orders=s.docs.map(d=>({id:d.id,list:[d.data()]}));admin()},fail);
- try{if((await db.collection('products').get()).empty)await Promise.all(S.map((x,i)=>db.doc('products/p'+i).set({e:x[0],t:x[1],price:x[2],c:x[3]})))}catch(x){fail()}};
-$('pf').onsubmit=async e=>{e.preventDefault();const f=e.target.elements;try{await db.doc('products/'+(edit??'p'+Date.now())).set({e:f.e.value||'📦',t:f.t.value,price:+f.price.value,c:f.c.value.trim()});edit=null;e.target.reset();cat='সব'}catch(x){fail()}};
+ try{if((await db.collection('products').get()).empty&&confirm('পণ্য তালিকা খালি। নমুনা পণ্যগুলো যোগ করবেন?'))await Promise.all(S.map((x,i)=>db.doc('products/p'+i).set({e:x[0],t:x[1],price:x[2],c:x[3]})))}catch(x){fail()}};
+$('pf').onsubmit=async e=>{e.preventDefault();const form=e.target,f=form.elements,btn=form.querySelector('button'),id=edit,old=P[id]||[],file=f.img.files[0];
+ const data={e:old[0]||'📦',t:f.t.value,price:+f.price.value,c:f.c.value.trim()};
+ btn.disabled=true;
+ try{
+  let img=old[4];
+  if(file){try{img=await shrink(file)}catch(x){alert('ছবিটি পড়া যায়নি। অন্য ছবি দিন।');return}}
+  if(img)data.img=img;
+  await db.doc('products/'+(id??'p'+Date.now())).set(data);edit=null;form.reset();cat='সব'
+ }catch(x){fail()}finally{btn.disabled=false}};
 $('q').oninput=draw;$('area').onchange=bag;
 $('open').onclick=()=>$('dlg').showModal();
 $('close').onclick=()=>$('dlg').close();
