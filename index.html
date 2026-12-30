@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>হাটবাজার — অনলাইন শপ</title>
+<meta name="claude:search" content="A Bangla online shopping demo similar in layout to marketplace apps. Visitors search products, filter by category, add items to a cart and fill in a sample order form. Green and yellow storefront.">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f3f6f2;--card:#fff;--ink:#17261d;--mute:#5d6d62;--green:#0b6b45;--sun:#ffc93c;--line:#d9e2da;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1913;--card:#18261d;--ink:#e8f1ea;--mute:#9db0a3;--line:#2b3d31}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1913;--card:#18261d;--ink:#e8f1ea;--mute:#9db0a3;--line:#2b3d31}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Hind Siliguri',sans-serif}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--green);color:#fff;display:flex;flex-wrap:wrap;gap:10px;padding:12px 16px;align-items:center}
+h1{margin:0;font-size:1.5rem;margin-right:auto}
+input,textarea,select{font:inherit;width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+#q{flex:1 1 220px;width:auto}
+button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;background:var(--sun);color:#1d1a0c}
+main{max-width:1000px;margin:auto;padding:16px}
+.offer{background:var(--sun);color:#1d1a0c;border-radius:14px;padding:22px;font-size:1.4rem;font-weight:700}
+nav{display:flex;gap:8px;overflow-x:auto;padding:14px 0}
+nav button{background:var(--card);color:var(--ink);border:1px solid var(--line);white-space:nowrap}
+nav button[aria-pressed=true]{background:var(--green);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
+.p{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.p i{font-style:normal;font-size:3.6rem;text-align:center;background:var(--bg);border-radius:8px;padding:12px}
+.p b{font-size:1.2rem}.p button{margin-top:auto}
+dialog{width:min(440px,94vw);border:0;border-radius:14px;background:var(--card);color:var(--ink);padding:18px}
+dialog::backdrop{background:#0008}
+.row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.row span{margin-right:auto}
+form{display:grid;gap:8px;margin-top:12px}small{color:var(--mute)}
+[hidden]{display:none!important}h2{margin:18px 0 8px}.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header><h1>হাটবাজার</h1><button id="adm">এডমিন</button><button id="open">🛒 কার্ট (<span id="n">০</span>)</button><input id="q" type="search" placeholder="কী খুঁজছেন?" aria-label="পণ্য খুঁজুন"></header>
+<p id="err" role="alert" style="text-align:center"></p>
+<main id="shop">
+<div class="offer">ঘরে বসে কেনাকাটা, পণ্য হাতে পেয়ে টাকা দিন</div>
+<nav id="cats"></nav>
+<div class="grid" id="grid"></div>
+<p><small>অর্ডারে দেওয়া নাম, নম্বর ও ঠিকানা দোকানের এডমিন দেখতে পান।</small></p>
+</main>
+<main id="admin" hidden><h2>এডমিন প্যানেল</h2><div class="box" id="stats"></div>
+<h2>পণ্য যোগ বা সম্পাদনা</h2><form id="pf" class="box"><input name="t" required placeholder="পণ্যের নাম"><input name="price" required type="number" min="1" placeholder="দাম (৳)"><input name="c" required placeholder="ক্যাটাগরি"><input name="e" placeholder="ইমোজি, যেমন 👕"><button>সংরক্ষণ করুন</button></form><div id="plist"></div>
+<h2>অর্ডার</h2><div id="olist"></div></main>
+<dialog id="dlg"><h2>আপনার কার্ট</h2><div id="items"></div><h3 id="total"></h3>
+<form id="order"><input required placeholder="আপনার নাম"><input required type="tel" placeholder="মোবাইল নম্বর"><textarea required placeholder="ঠিকানা"></textarea><select id="area"><option value="60">ঢাকার ভেতরে (৳৬০)</option><option value="120">ঢাকার বাইরে (৳১২০)</option></select><button>অর্ডার করুন</button></form>
+<p id="msg" role="status"></p><button id="close">বন্ধ করুন</button></dialog>
+<dialog id="login"><form id="lf"><h2>এডমিন লগইন</h2><input type="email" required placeholder="ইমেইল"><input type="password" required placeholder="পাসওয়ার্ড"><button>লগইন</button><button type="button" onclick="this.closest('dialog').close()">বন্ধ করুন</button></form></dialog>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const S=[['👕','সুতি টি-শার্ট',350,'ফ্যাশন'],['👗','থ্রি-পিস সেট',1250,'ফ্যাশন'],['👟','স্নিকার্স',1450,'ফ্যাশন'],['🎧','ব্লুটুথ হেডফোন',990,'ইলেকট্রনিক্স'],['⌚','স্মার্ট ঘড়ি',1800,'ইলেকট্রনিক্স'],['🔋','পাওয়ার ব্যাংক',1150,'ইলেকট্রনিক্স'],['🍳','ননস্টিক প্যান',750,'ঘরোয়া'],['💡','টেবিল ল্যাম্প',620,'ঘরোয়া'],['📚','নোটবুক (৫টি)',300,'বই ও খাতা'],['🖊️','কলম সেট',150,'বই ও খাতা'],['⚽','ফুটবল',850,'খেলাধুলা'],['🏏','ক্রিকেট ব্যাট',1100,'খেলাধুলা']];
+const $=id=>document.getElementById(id),bn=x=>Number(x).toLocaleString('bn-BD');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let P={},cat='সব',cart={},orders=[],edit=null,db=null,uid=null,ready=false,busy=false;
+try{cart=JSON.parse(localStorage.getItem('cart'))||{}}catch(e){}
+function draw(){
+ $('cats').innerHTML=['সব',...new Set(Object.values(P).map(p=>p[3]))].map(c=>`<button aria-pressed="${c===cat}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+ const s=$('q').value.trim();
+ $('grid').innerHTML=Object.entries(P).filter(([i,p])=>(cat==='সব'||p[3]===cat)&&p[1].includes(s)).map(([i,p])=>`<div class="p"><i>${esc(p[0])}</i><span>${esc(p[1])}</span><b>৳${bn(p[2])}</b><button data-add="${esc(i)}">কার্টে যোগ করুন</button></div>`).join('')||`<p>${ready?'কোনো পণ্য পাওয়া যায়নি।':'পণ্য আনা হচ্ছে…'}</p>`;
+}
+function bag(){
+ let n=0,t=0;
+ const list=Object.entries(cart).filter(([i])=>P[i]);
+ $('items').innerHTML=list.map(([i,q])=>{n+=q;t+=q*P[i][2];return `<div class="row"><span>${esc(P[i][1])}</span><button data-q="${esc(i)}" data-d="-1" aria-label="কমান">−</button>${bn(q)}<button data-q="${esc(i)}" data-d="1" aria-label="বাড়ান">+</button></div>`}).join('')||'<p>কার্ট খালি।</p>';
+ $('n').textContent=bn(n);
+ $('total').textContent='মোট: ৳'+bn(n?t+ +$('area').value:0);
+ $('order').hidden=!n;
+ try{localStorage.setItem('cart',JSON.stringify(cart))}catch(e){}
+}
+function admin(){
+ const all=orders.flatMap(d=>d.list.map((o,i)=>({...o,u:d.id,i}))).sort((a,b)=>b.at-a.at);
+ $('stats').textContent=`পণ্য: ${bn(Object.keys(P).length)} | অর্ডার: ${bn(all.length)} | ডেলিভারি হওয়া বিক্রি: ৳${bn(all.filter(o=>o.done).reduce((a,o)=>a+Number(o.total),0))}`;
+ $('plist').innerHTML=Object.entries(P).map(([i,p])=>`<div class="row"><span>${esc(p[0])} ${esc(p[1])}, ৳${bn(p[2])}</span><button data-edit="${esc(i)}">সম্পাদনা</button><button data-del="${esc(i)}">মুছুন</button></div>`).join('');
+ $('olist').innerHTML=all.map(o=>`<div class="box"><b>${esc(o.name)}</b>, ${esc(o.phone)}<br>${esc(o.address)}<br>${esc(o.items)}<br>মোট: ৳${bn(o.total)}<br><button data-done="${esc(o.u)}" data-i="${o.i}">${o.done?'ডেলিভারি হয়েছে ✓':'অপেক্ষমাণ (ডেলিভারি হলে চাপুন)'}</button></div>`).join('')||'<p>কোনো অর্ডার নেই।</p>';
+}
+const fail=()=>{$('err').textContent='সংরক্ষণ বা তথ্য আনা যায়নি। আপনার অনুমতি আছে কিনা দেখে আবার চেষ্টা করুন।'};
+const redraw=()=>{draw();bag();if(!$('admin').hidden)admin()};
+// Firebase কনসোল থেকে পাওয়া নিজের কনফিগ এখানে বসান
+const firebaseConfig={apiKey:"YOUR_API_KEY",authDomain:"YOUR_PROJECT.firebaseapp.com",projectId:"YOUR_PROJECT_ID",appId:"YOUR_APP_ID"};
+function start(){
+ firebase.initializeApp(firebaseConfig);db=firebase.firestore();
+ db.collection('products').onSnapshot(s=>{P=Object.fromEntries(s.docs.map(d=>{const x=d.data();return [d.id,[x.e,x.t,Number(x.price),x.c]]}));ready=true;redraw()},fail);
+}
+document.addEventListener('click',async e=>{
+ const d=e.target.dataset;
+ if(d.c){cat=d.c;draw()}
+ if(d.add){cart[d.add]=(cart[d.add]||0)+1;$('msg').textContent='';bag()}
+ if(d.q){cart[d.q]+=+d.d;if(cart[d.q]<1)delete cart[d.q];bag()}
+ if(d.edit){edit=d.edit;const p=P[edit],f=$('pf').elements;f.e.value=p[0];f.t.value=p[1];f.price.value=p[2];f.c.value=p[3];$('pf').scrollIntoView()}
+ try{
+  if(d.del){await db.doc('products/'+d.del).delete();if(edit===d.del){edit=null;$('pf').reset()}}
+  if(d.done){await db.doc('orders/'+d.done).update({done:!orders.find(o=>o.id===d.done).list[0].done})}
+ }catch(x){fail()}
+});
+let stop=null;
+function view(a){$('admin').hidden=!a;$('shop').hidden=a;$('q').hidden=a;$('open').hidden=a;$('adm').textContent=a?'লগআউট':'এডমিন'}
+$('adm').onclick=()=>{if($('admin').hidden)$('login').showModal();else{stop&&stop();orders=[];firebase.auth().signOut();view(false)}};
+$('lf').onsubmit=async e=>{e.preventDefault();const [m,p]=e.target.querySelectorAll('input');
+ try{await firebase.auth().signInWithEmailAndPassword(m.value,p.value)}catch(x){alert('ইমেইল বা পাসওয়ার্ড ভুল।');return}
+ e.target.reset();$('login').close();view(true);admin();
+ stop=db.collection('orders').onSnapshot(s=>{orders=s.docs.map(d=>({id:d.id,list:[d.data()]}));admin()},fail);
+ try{if((await db.collection('products').get()).empty)await Promise.all(S.map((x,i)=>db.doc('products/p'+i).set({e:x[0],t:x[1],price:x[2],c:x[3]})))}catch(x){fail()}};
+$('pf').onsubmit=async e=>{e.preventDefault();const f=e.target.elements;try{await db.doc('products/'+(edit??'p'+Date.now())).set({e:f.e.value||'📦',t:f.t.value,price:+f.price.value,c:f.c.value.trim()});edit=null;e.target.reset();cat='সব'}catch(x){fail()}};
+$('q').oninput=draw;$('area').onchange=bag;
+$('open').onclick=()=>$('dlg').showModal();
+$('close').onclick=()=>$('dlg').close();
+$('order').onsubmit=async e=>{e.preventDefault();if(busy)return;const form=e.target;
+ if(!db){$('msg').textContent='ডাটাবেস সংযোগ নেই।';return}
+ busy=true;const v=[...form.querySelectorAll('input,textarea')].map(x=>x.value),list=Object.entries(cart).filter(([i])=>P[i]);
+ try{await db.collection('orders').add({name:v[0],phone:v[1],address:v[2],items:list.map(([i,q])=>P[i][1]+' × '+bn(q)).join(', '),total:list.reduce((a,[i,q])=>a+q*P[i][2],+$('area').value),at:Date.now(),done:false});
+  cart={};form.reset();bag();$('msg').textContent='আপনার অর্ডার জমা হয়েছে।'}
+ catch(x){$('msg').textContent='অর্ডার জমা হয়নি। আপনার অনুমতি আছে কিনা দেখুন।'}
+ busy=false};
+draw();bag();start();
+</script>
+
+</body>
+</html>
