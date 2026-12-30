@@ -43,8 +43,8 @@ form{display:grid;gap:8px;margin-top:12px}small{color:var(--mute)}
 <p><small>অর্ডারে দেওয়া নাম, নম্বর ও ঠিকানা দোকানের এডমিন দেখতে পান।</small></p>
 </main>
 <main id="admin" hidden><h2>এডমিন প্যানেল</h2><div class="box" id="stats"></div>
-<h2>পণ্য যোগ বা সম্পাদনা</h2><form id="pf" class="box"><input name="t" required placeholder="পণ্যের নাম"><input name="price" required type="number" min="1" placeholder="দাম (৳)"><input name="c" required placeholder="ক্যাটাগরি"><label><small>পণ্যের ছবি (না দিলে আগেরটাই থাকবে)</small><input name="img" type="file" accept="image/*"></label><button>সংরক্ষণ করুন</button></form><div id="plist"></div>
-<h2>অর্ডার</h2><div id="olist"></div></main>
+<h2>অর্ডার</h2><div id="olist"></div>
+<h2>পণ্য যোগ বা সম্পাদনা</h2><form id="pf" class="box"><input name="t" required placeholder="পণ্যের নাম"><input name="price" required type="number" min="1" placeholder="দাম (৳)"><input name="c" required placeholder="ক্যাটাগরি"><label><small>পণ্যের ছবি (না দিলে আগেরটাই থাকবে)</small><input name="img" type="file" accept="image/*"></label><button>সংরক্ষণ করুন</button></form><div id="plist"></div></main>
 <dialog id="dlg"><h2>আপনার কার্ট</h2><div id="items"></div><h3 id="total"></h3>
 <form id="order"><input required maxlength="99" placeholder="আপনার নাম"><input required type="tel" maxlength="19" placeholder="মোবাইল নম্বর"><textarea required maxlength="499" placeholder="ঠিকানা"></textarea><select id="area"><option value="60">ঢাকার ভেতরে (৳৬০)</option><option value="120">ঢাকার বাইরে (৳১২০)</option></select><button>অর্ডার করুন</button></form>
 <p id="msg" role="status"></p><button id="close">বন্ধ করুন</button></dialog>
@@ -82,7 +82,7 @@ function admin(){
  const all=orders.flatMap(d=>d.list.map((o,i)=>({...o,u:d.id,i}))).sort((a,b)=>b.at-a.at);
  $('stats').textContent=`পণ্য: ${bn(Object.keys(P).length)} | অর্ডার: ${bn(all.length)} | ডেলিভারি হওয়া বিক্রি: ৳${bn(all.filter(o=>o.done).reduce((a,o)=>a+Number(o.total),0))}`;
  $('plist').innerHTML=Object.entries(P).map(([i,p])=>`<div class="row"><span>${pic(p)} ${esc(p[1])}, ৳${bn(p[2])}</span><button data-edit="${esc(i)}">সম্পাদনা</button><button data-del="${esc(i)}">মুছুন</button></div>`).join('');
- $('olist').innerHTML=all.map(o=>`<div class="box"><b>${esc(o.name)}</b>, ${esc(o.phone)}<br>${esc(o.address)}<br>${esc(o.items)}<br>মোট: ৳${bn(o.total)}<br><button data-done="${esc(o.u)}" data-i="${o.i}">${o.done?'ডেলিভারি হয়েছে ✓':'অপেক্ষমাণ (ডেলিভারি হলে চাপুন)'}</button></div>`).join('')||'<p>কোনো অর্ডার নেই।</p>';
+ $('olist').innerHTML=all.map(o=>`<div class="box">👤 নাম: <b>${esc(o.name)}</b><br>📞 ফোন: <a style="color:inherit" href="tel:${esc(o.phone)}">${esc(o.phone)}</a><br>🏠 ঠিকানা: ${esc(o.address)}<br>📍 <a style="color:inherit" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.address)}">ম্যাপে দেখুন</a><br>🛍️ পণ্য: ${esc(o.items)}<br>💰 মোট: ৳${bn(o.total)}<br>🕒 সময়: ${new Date(Number(o.at)).toLocaleString('bn-BD')}<br><button data-done="${esc(o.u)}" data-i="${o.i}">${o.done?'ডেলিভারি হয়েছে ✓':'অপেক্ষমাণ (ডেলিভারি হলে চাপুন)'}</button></div>`).join('')||'<p>কোনো অর্ডার নেই।</p>';
 }
 const fail=()=>{$('err').textContent='সংরক্ষণ বা তথ্য আনা যায়নি। আপনার অনুমতি আছে কিনা দেখে আবার চেষ্টা করুন।'};
 const redraw=()=>{draw();bag();if(!$('admin').hidden)admin()};
